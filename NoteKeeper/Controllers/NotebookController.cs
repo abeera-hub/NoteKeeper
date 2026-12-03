@@ -14,9 +14,6 @@ public class NotebookController : Controller
     private readonly INotebookRepository _notebookRepository;
     private readonly IMemoryCache _memoryCache;
 
-    public NotebookController(
-        INotebookRepository notebookRepository,
-        IMemoryCache memoryCache)
     {
         _notebookRepository = notebookRepository;
         _memoryCache = memoryCache;
@@ -42,20 +39,6 @@ public class NotebookController : Controller
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        string cacheKey = GetCacheKey();
-
-        if (!_memoryCache.TryGetValue(
-            cacheKey, out List<Notebook>? notebooks))
-        {
-            var result = await _notebookRepository.GetAllAsync(GetUserId());
-
-            notebooks = result.ToList();
-
-            var cacheOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(TimeSpan.FromMinutes(10));
-
-            _memoryCache.Set(cacheKey, notebooks, cacheOptions);
-        }
 
         return Json(notebooks);
     }
@@ -70,8 +53,6 @@ public class NotebookController : Controller
             return BadRequest(new { message = "Notebook title is required." });
         }
 
-        string userId = GetUserId();
-        notebook.UserId = userId;
 
         int id = await _notebookRepository.CreateAsync(notebook);
 
@@ -90,8 +71,6 @@ public class NotebookController : Controller
             return BadRequest(new { message = "Notebook title is required." });
         }
 
-        string userId = GetUserId();
-        notebook.UserId = userId;
 
         bool updated = await _notebookRepository.UpdateAsync(notebook);
 
@@ -110,9 +89,6 @@ public class NotebookController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        string userId = GetUserId();
-
-        bool deleted = await _notebookRepository.DeleteAsync(id, userId);
 
         if (!deleted)
         {
