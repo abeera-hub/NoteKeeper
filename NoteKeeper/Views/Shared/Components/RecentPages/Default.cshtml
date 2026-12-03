@@ -1,0 +1,67 @@
+﻿@model IEnumerable<NoteKeeper.Models.NotePage>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-body p-4">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">Recent Pages</h4>
+                <p class="text-muted mb-0">
+                    Your recently created pages
+                </p>
+            </div>
+
+            <span class="badge bg-primary">
+                Latest 5
+            </span>
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var notePage in Model)
+            {
+                <div class="d-flex justify-content-between align-items-center border-bottom py-3">
+
+                    <div>
+                        <h6 class="fw-semibold mb-1">
+                            📄 @notePage.Title
+                        </h6>
+
+                        <small class="text-muted">
+                            Recently created page
+                        </small>
+                    </div>
+
+                    <a asp-controller="Notes"
+                       asp-action="Edit"
+                       asp-route-id="@notePage.Id"
+                       class="btn btn-sm btn-outline-primary">
+                        Open
+                    </a>
+
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <div class="fs-1">📖</div>
+
+                <h6 class="fw-bold mt-2">
+                    No Pages Yet
+                </h6>
+
+                <p class="text-muted mb-0">
+                    Your recently created pages will appear here.
+                </p>
+            </div>
+        }
+
+    </div>
+</div>
+
+<style>
+    .card {
+        border-radius: 14px;
+    }
+</style>

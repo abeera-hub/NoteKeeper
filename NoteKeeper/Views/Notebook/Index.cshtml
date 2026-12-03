@@ -1,0 +1,134 @@
+﻿@{
+    ViewData["Title"] = "My Notebooks";
+}
+
+<div class="container py-5">
+
+    <!-- Dashboard Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold">My Notebooks</h1>
+            <p class="text-muted">
+                Your personal space for notes and ideas.
+            </p>
+        </div>
+
+        <button type="button" id="showFormButton" class="btn btn-primary">
+            + New Notebook
+        </button>
+    </div>
+
+    <!-- Dashboard Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3">
+                <h6 class="text-muted">Total Notebooks</h6>
+                <h2 id="notebookCount">0</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create / Edit Form -->
+    <div class="card border-0 shadow-sm mb-4"
+         id="notebookFormContainer"
+         style="display:none;">
+
+        <div class="card-body p-4">
+
+            <h4 id="formHeading">Create New Notebook</h4>
+
+            <form id="notebookForm" data-ajax-form>
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       id="notebookId"
+                       name="Id"
+                       value="0" />
+
+                <div class="mb-3">
+                    <label for="title" class="form-label">
+                        Notebook Title
+                    </label>
+
+                    <input type="text"
+                           id="title"
+                           name="Title"
+                           class="form-control"
+                           placeholder="e.g. Software Engineering"
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">
+                        Description
+                    </label>
+
+                    <textarea id="description"
+                              name="Description"
+                              class="form-control"
+                              rows="3"
+                              placeholder="What is this notebook about?"></textarea>
+                </div>
+
+                <button type="submit"
+                        id="saveButton"
+                        class="btn btn-primary">
+                    Create Notebook
+                </button>
+
+                <button type="button"
+                        id="cancelButton"
+                        class="btn btn-secondary">
+                    Cancel
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="message" class="mb-3"></div>
+
+    <!-- Notebook Cards -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Your Collections</h3>
+        <span class="text-muted">
+            Select a notebook to open its pages
+        </span>
+    </div>
+
+    <div class="row g-4" id="notebookList">
+    </div>
+
+    <!-- Recent Pages View Component -->
+    @await Component.InvokeAsync("RecentPages")
+
+</div>
+
+<style>
+    .notebook-card {
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border-radius: 12px;
+        min-height: 190px;
+    }
+
+        .notebook-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.10) !important;
+        }
+
+    .notebook-icon {
+        font-size: 32px;
+    }
+
+    .notebook-actions {
+        position: relative;
+        z-index: 2;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="~/js/notebook.js" asp-append-version="true"></script>
+}

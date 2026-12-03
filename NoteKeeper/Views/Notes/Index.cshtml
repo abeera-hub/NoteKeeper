@@ -1,0 +1,62 @@
+﻿@model IEnumerable<NoteKeeper.Models.NotePage>
+
+@{
+    ViewData["Title"] = "My Notes";
+}
+
+<div class="container mt-4">
+
+    <h2>My Notes</h2>
+    <p class="text-muted">All your saved notes in one place.</p>
+
+    <hr />
+
+    @if (Model.Any())
+    {
+        <div class="row">
+            @foreach (var note in Model)
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+
+                            <h5 class="card-title">@note.Title</h5>
+
+                            <p class="card-text">
+                                @note.Content
+                            </p>
+
+                            <a asp-controller="Notes"
+                               asp-action="Edit"
+                               asp-route-id="@note.Id"
+                               class="btn btn-sm btn-warning">
+                                Edit
+                            </a>
+
+                            <form asp-controller="Notes"
+                                  asp-action="Delete"
+                                  asp-route-id="@note.Id"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Delete this note?');">
+
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit"
+                                        class="btn btn-sm btn-danger">
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p>You haven't created any notes yet.</p>
+    }
+
+</div>
