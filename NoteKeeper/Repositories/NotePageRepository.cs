@@ -1,99 +1,145 @@
 ﻿
 using Dapper;
 using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
 using NoteKeeper.Models;
 using NoteKeeper.Repositories.Interfaces;
 
-namespace NoteKeeper.Repositories
+namespace NoteKeeper.Repositories;
+
+public class NotePageRepository : INotePageRepository
 {
-    public class NotePageRepository : INotePageRepository
+    private readonly string _connectionString;
+
+    public NotePageRepository(IConfiguration configuration)
     {
-        private readonly string _connectionString;
+        _connectionString =
+            configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException(
+                "Database connection string is missing.");
+    }
 
-        public NotePageRepository(IConfiguration configuration)
-        {
-            _connectionString = configuration.GetConnectionString("DefaultConnection")!;
-        }
+    private SqlConnection CreateConnection()
+        => new SqlConnection(_connectionString);
 
-        private SqlConnection CreateConnection()
-        {
-            return new SqlConnection(_connectionString);
-        }
+    public async Task<IEnumerable<NotePage>> GetAllAsync(string userId)
+    {
+        using var connection = CreateConnection();
 
-        public async Task<IEnumerable<NotePage>> GetAllAsync(string userId)
-        {
-            using var connection = CreateConnection();
+        return await connection.QueryAsync<NotePage>(
+            @"SELECT * FROM NotePages
+              WHERE UserId = @UserId
+              ORDER BY Id DESC",
+            new { UserId = userId });
+    }
 
-            string sql = @"SELECT * FROM NotePages
-                           WHERE UserId = @UserId";
+    public async Task<IEnumerable<NotePage>> GetByNotebookAsync(
+        int notebookId, string userId)
+    {
+        using var connection = CreateConnection();
 
-            return await connection.QueryAsync<NotePage>(
-                sql, new { UserId = userId });
-        }
+        return await connection.QueryAsync<NotePage>(
+            @"SELECT * FROM NotePages
+              WHERE NotebookId = @NotebookId
+              AND UserId = @UserId
+              ORDER BY Id DESC",
+            new { NotebookId = notebookId, UserId = userId });
+    }
 
-        public async Task<IEnumerable<NotePage>> GetByNotebookAsync(int notebookId, string userId)
-        {
-            using var connection = CreateConnection();
+    public async Task<IEnumerable<NotePage>> SearchAsync(
+        string search, string userId)
+    {
+        using var connection = CreateConnection();
 
-            string sql = @"SELECT * FROM NotePages
-                           WHERE NotebookId = @NotebookId
-                           AND UserId = @UserId";
+        return await connection.QueryAsync<NotePage>(
+            @"SELECT * FROM NotePages
+              WHERE UserId = @UserId
+              AND (Title LIKE @Search OR Content LIKE @Search)
+              ORDER BY Id DESC",
+            new
+            {
+                UserId = userId,
+                Search = $"%{search}%"
+            });
+    }
 
-            return await connection.QueryAsync<NotePage>(
-                sql, new { NotebookId = notebookId, UserId = userId });
-        }
+    public async Task<IEnumerable<NotePage>> GetFavoritesAsync(
+        string userId)
+    {
+        using var connection = CreateConnection();
 
-        public async Task<NotePage?> GetByIdAsync(int id, string userId)
-        {
-            using var connection = CreateConnection();
+        return await connection.QueryAsync<NotePage>(
+            @"SELECT * FROM NotePages
+              WHERE UserId = @UserId AND IsFavorite = 1
+              ORDER BY Id DESC",
+            new { UserId = userId });
+    }
 
-            string sql = @"SELECT * FROM NotePages
-                           WHERE Id = @Id AND UserId = @UserId";
+    public async Task<NotePage?> GetByIdAsync(int id, string userId)
+    {
+        using var connection = CreateConnection();
 
-            return await connection.QueryFirstOrDefaultAsync<NotePage>(
-                sql, new { Id = id, UserId = userId });
-        }
+        return await connection.QueryFirstOrDefaultAsync<NotePage>(
+            @"SELECT * FROM NotePages
+              WHERE Id = @Id AND UserId = @UserId",
+            new { Id = id, UserId = userId });
+    }
 
-        public async Task<int> CreateAsync(NotePage notePage)
-        {
-            using var connection = CreateConnection();
+    public async Task<int> CreateAsync(NotePage notePage)
+    {
+        using var connection = CreateConnection();
 
-            string sql = @"INSERT INTO NotePages
-                           (Title, Content, NotebookId, UserId)
-                           VALUES
-                           (@Title, @Content, @NotebookId, @UserId);
+        return await connection.ExecuteScalarAsync<int>(
+            @"INSERT INTO NotePages
+              (Title, Content, NotebookId, UserId,
+               IsFavorite, PaperStyle, ImagePath, CanvasData)
+              VALUES
+              (@Title, @Content, @NotebookId, @UserId,
+               @IsFavorite, @PaperStyle, @ImagePath, @CanvasData);
 
-                           SELECT CAST(SCOPE_IDENTITY() AS INT);";
+              SELECT CAST(SCOPE_IDENTITY() AS INT);",
+            notePage);
+    }
 
-            return await connection.ExecuteScalarAsync<int>(sql, notePage);
-        }
+    public async Task<bool> UpdateAsync(NotePage notePage)
+    {
+        using var connection = CreateConnection();
 
-        public async Task<bool> UpdateAsync(NotePage notePage)
-        {
-            using var connection = CreateConnection();
+        int rows = await connection.ExecuteAsync(
+            @"UPDATE NotePages
+              SET Title = @Title,
+                  Content = @Content,
+                  PaperStyle = @PaperStyle,
+                  ImagePath = @ImagePath,
+                  CanvasData = @CanvasData
+              WHERE Id = @Id AND UserId = @UserId",
+            notePage);
 
-            string sql = @"UPDATE NotePages
-                           SET Title = @Title,
-                               Content = @Content
-                           WHERE Id = @Id AND UserId = @UserId";
+        return rows > 0;
+    }
 
-            int rows = await connection.ExecuteAsync(sql, notePage);
+    public async Task<bool> ToggleFavoriteAsync(int id, string userId)
+    {
+        using var connection = CreateConnection();
 
-            return rows > 0;
-        }
+        int rows = await connection.ExecuteAsync(
+            @"UPDATE NotePages
+              SET IsFavorite = CASE
+                  WHEN IsFavorite = 1 THEN 0 ELSE 1 END
+              WHERE Id = @Id AND UserId = @UserId",
+            new { Id = id, UserId = userId });
 
-        public async Task<bool> DeleteAsync(int id, string userId)
-        {
-            using var connection = CreateConnection();
+        return rows > 0;
+    }
 
-            string sql = @"DELETE FROM NotePages
-                           WHERE Id = @Id AND UserId = @UserId";
+    public async Task<bool> DeleteAsync(int id, string userId)
+    {
+        using var connection = CreateConnection();
 
-            int rows = await connection.ExecuteAsync(
-                sql, new { Id = id, UserId = userId });
+        int rows = await connection.ExecuteAsync(
+            @"DELETE FROM NotePages
+              WHERE Id = @Id AND UserId = @UserId",
+            new { Id = id, UserId = userId });
 
-            return rows > 0;
-        }
+        return rows > 0;
     }
 }

@@ -28,9 +28,7 @@ namespace NoteKeeper.Controllers
         public async Task<IActionResult> Index()
         {
             var userId = _userManager.GetUserId(User);
-
             var notes = await _noteRepository.GetAllAsync(userId!);
-
             return View(notes);
         }
 
@@ -49,11 +47,11 @@ namespace NoteKeeper.Controllers
                 notebookId, userId!);
 
             ViewBag.Notebook = notebook;
-
             return View(notes);
         }
 
         // Open create note page
+        [HttpGet]
         public async Task<IActionResult> Create(int notebookId)
         {
             var userId = _userManager.GetUserId(User);
@@ -65,7 +63,6 @@ namespace NoteKeeper.Controllers
                 return NotFound();
 
             ViewBag.Notebook = notebook;
-
             return View();
         }
 
@@ -85,7 +82,6 @@ namespace NoteKeeper.Controllers
             if (ModelState.IsValid)
             {
                 notePage.UserId = userId!;
-
                 await _noteRepository.CreateAsync(notePage);
 
                 return RedirectToAction(
@@ -94,11 +90,11 @@ namespace NoteKeeper.Controllers
             }
 
             ViewBag.Notebook = notebook;
-
             return View(notePage);
         }
 
         // Open edit note page
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var userId = _userManager.GetUserId(User);
@@ -137,6 +133,29 @@ namespace NoteKeeper.Controllers
             }
 
             return View(notePage);
+        }
+
+        // Add or remove favourite
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleFavorite(int id)
+        {
+            var userId = _userManager.GetUserId(User);
+
+            var note = await _noteRepository.GetByIdAsync(id, userId!);
+
+            if (note == null)
+                return NotFound();
+
+            bool changed = await _noteRepository.ToggleFavoriteAsync(
+                id, userId!);
+
+            if (!changed)
+                return NotFound();
+
+            return RedirectToAction(
+                nameof(ByNotebook),
+                new { notebookId = note.NotebookId });
         }
 
         // Delete note

@@ -5,131 +5,103 @@
 }
 
 <div class="container py-5">
+    <a asp-action="ByNotebook"
+       asp-route-notebookId="@Model.NotebookId">← Back to notebook</a>
 
-    <div class="mb-4">
-        <a asp-controller="Notes"
-           asp-action="ByNotebook"
-           asp-route-notebookId="@Model.NotebookId"
-           class="text-decoration-none text-muted">
-            ← Back to Notebook
-        </a>
+    <h2 class="mt-3">Edit Page</h2>
 
-        <h2 class="fw-bold mt-3">Page Editor</h2>
-        <p class="text-muted">Write and organize your notes.</p>
-    </div>
+    <form asp-action="Edit" asp-route-id="@Model.Id"
+          method="post" id="noteForm">
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body p-4">
+        @Html.AntiForgeryToken()
 
-            <form asp-controller="Notes"
-                  asp-action="Edit"
-                  asp-route-id="@Model.Id"
-                  method="post"
-                  id="editNoteForm">
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="NotebookId" />
+        <input type="hidden" asp-for="Content" id="contentField" />
+        <input type="hidden" asp-for="CanvasData" id="canvasData" />
 
-                @Html.AntiForgeryToken()
-
-                <input type="hidden" asp-for="Id" />
-                <input type="hidden" asp-for="NotebookId" />
-
-                <div class="mb-4">
-                    <label asp-for="Title" class="form-label fw-semibold">
-                        Page Title
-                    </label>
-
-                    <input asp-for="Title"
-                           class="form-control form-control-lg"
-                           required />
-
-                    <span asp-validation-for="Title"
-                          class="text-danger"></span>
-                </div>
-
-                <label class="form-label fw-semibold">Page Content</label>
-
-                <div id="toolbar">
-                    <select class="ql-header">
-                        <option selected></option>
-                        <option value="1"></option>
-                        <option value="2"></option>
-                        <option value="3"></option>
-                    </select>
-
-                    <button type="button" class="ql-bold"></button>
-                    <button type="button" class="ql-italic"></button>
-                    <button type="button" class="ql-underline"></button>
-                    <button type="button" class="ql-strike"></button>
-
-                    <button type="button" class="ql-list"
-                            value="ordered"></button>
-                    <button type="button" class="ql-list"
-                            value="bullet"></button>
-
-                    <select class="ql-align"></select>
-                </div>
-
-                <div id="editor"></div>
-
-                <input type="hidden" asp-for="Content" id="savedContent" />
-
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-primary">
-                        Save Changes
-                    </button>
-
-                    <a asp-controller="Notes"
-                       asp-action="ByNotebook"
-                       asp-route-notebookId="@Model.NotebookId"
-                       class="btn btn-secondary">
-                        Cancel
-                    </a>
-                </div>
-
-            </form>
-
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label">Page title</label>
+            <input asp-for="Title" class="form-control" required />
         </div>
-    </div>
+
+        <div class="mb-3">
+            <label asp-for="PaperStyle" class="form-label">Paper style</label>
+            <select asp-for="PaperStyle" class="form-select" id="paperStyle">
+                <option value="blank">Blank</option>
+                <option value="lined">Lined</option>
+                <option value="grid">Grid</option>
+            </select>
+        </div>
+
+        <div id="toolbar">
+            <button class="ql-bold"></button>
+            <button class="ql-italic"></button>
+            <button class="ql-underline"></button>
+            <button class="ql-list" value="ordered"></button>
+            <button class="ql-list" value="bullet"></button>
+            <button class="ql-link"></button>
+        </div>
+
+        <div id="editor" class="paper @Model.PaperStyle"></div>
+
+        <hr />
+
+        <h5>Handwriting canvas</h5>
+
+        <canvas id="drawingCanvas"
+                width="900"
+                height="350"
+                style="width:100%;border:1px solid #ccc;touch-action:none;">
+        </canvas>
+
+        <div class="mt-2 d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary"
+                    id="clearCanvas">
+                Clear drawing
+            </button>
+            <button type="submit" class="btn btn-primary">
+                Save Changes
+            </button>
+            <a asp-action="ByNotebook"
+               asp-route-notebookId="@Model.NotebookId"
+               class="btn btn-secondary">Cancel</a>
+            <a asp-action="DownloadPdf"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-danger">Download PDF</a>
+        </div>
+    </form>
+
+    <hr />
+
+    <h5>Insert an image</h5>
+    @if (!string.IsNullOrEmpty(Model.ImagePath))
+    {
+        <img src="@Model.ImagePath" alt="Note image"
+             style="max-width:300px;" class="d-block mb-3" />
+    }
+
+    <form asp-action="UploadImage" method="post"
+          enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Id" />
+        <input type="file" name="image" accept="image/*"
+               class="form-control mb-2" required />
+        <button class="btn btn-outline-primary" type="submit">
+            Upload Image
+        </button>
+    </form>
 </div>
 
 @section Scripts {
-
     <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css"
           rel="stylesheet" />
-
     <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
-
     <script>
-        const quill = new Quill('#editor', {
-            theme: 'snow',
-            modules: {
-                toolbar: '#toolbar'
-            },
-            placeholder: 'Start writing your notes...'
-        });
-
-        // Load previously saved content
-        const savedContent = document.getElementById('savedContent').value || '';
-
-        if (savedContent.trim().startsWith('<')) {
-            quill.clipboard.dangerouslyPasteHTML(savedContent);
-        } else {
-            quill.setText(savedContent);
-        }
-
-        // Save editor content
-        document.getElementById('editNoteForm')
-            .addEventListener('submit', function () {
-
-                document.getElementById('savedContent').value =
-                    quill.root.innerHTML;
-            });
-    </script>
-
-    <style>
-        #editor {
-            min-height: 350px;
-            background: white;
-            font-size: 16px;
-        }
-    </style>
+        window.noteInitialContent = @Html.Raw(
+                    System.Text.Json.JsonSerializer.Serialize(Model.Content ?? ""));
+    window.noteInitialCanvas = @Html.Raw(
+                System.Text.Json.JsonSerializer.Serialize(Model.CanvasData ?? ""));
+</script>
+<script src="~/js/notes.js" asp-append-version="true"></script>
 }

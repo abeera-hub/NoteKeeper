@@ -7,7 +7,8 @@ namespace NoteKeeper.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    public ApplicationDbContext(
+        DbContextOptions<ApplicationDbContext> options)
         : base(options)
     {
     }
@@ -20,38 +21,39 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(modelBuilder);
 
-        // Existing Notebooks table configuration
         modelBuilder.Entity<Notebook>(entity =>
         {
             entity.ToTable("Notebooks");
+            entity.HasKey(x => x.Id);
 
-            entity.HasKey(n => n.Id);
+            entity.Property(x => x.Title)
+                .HasMaxLength(200)
+                .IsRequired();
 
-            entity.Property(n => n.Title)
-                  .HasMaxLength(200)
-                  .IsRequired();
-
-            entity.Property(n => n.Description);
-
-            entity.Property(n => n.UserId)
-                  .HasMaxLength(450)
-                  .IsRequired();
+            entity.Property(x => x.UserId)
+                .HasMaxLength(450)
+                .IsRequired();
         });
 
-        // NotePages table configuration
         modelBuilder.Entity<NotePage>(entity =>
         {
             entity.ToTable("NotePages");
+            entity.HasKey(x => x.Id);
 
-            entity.HasKey(n => n.Id);
+            entity.Property(x => x.Title)
+                .HasMaxLength(200)
+                .IsRequired();
 
-            entity.Property(n => n.Title)
-                  .HasMaxLength(200)
-                  .IsRequired();
+            entity.Property(x => x.UserId)
+                .HasMaxLength(450)
+                .IsRequired();
 
-            entity.Property(n => n.UserId)
-                  .HasMaxLength(450)
-                  .IsRequired();
+            entity.Property(x => x.PaperStyle)
+                .HasMaxLength(20)
+                .HasDefaultValue("blank");
+
+            entity.Property(x => x.IsFavorite)
+                .HasDefaultValue(false);
         });
     }
 }
