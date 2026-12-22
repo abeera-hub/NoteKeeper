@@ -71,8 +71,14 @@ namespace NoteKeeper.Repositories
         {
             using var connection = CreateConnection();
 
-            string sql = @"DELETE FROM Notebooks
-                           WHERE Id = @Id AND UserId = @UserId";
+            // Remove the notebook's pages too, so they are not left behind.
+            string sql = @"SET XACT_ABORT ON;
+                           BEGIN TRANSACTION;
+                           DELETE FROM NotePages
+                           WHERE NotebookId = @Id AND UserId = @UserId;
+                           DELETE FROM Notebooks
+                           WHERE Id = @Id AND UserId = @UserId;
+                           COMMIT TRANSACTION;";
 
             int rows = await connection.ExecuteAsync(
                 sql, new { Id = id, UserId = userId });

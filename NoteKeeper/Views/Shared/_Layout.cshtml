@@ -30,6 +30,9 @@
 
                     @if (User.Identity?.IsAuthenticated == true)
                     {
+                        <a class="nav-link" asp-controller="Notebook" asp-action="Index">Notebooks</a>
+                        <a class="nav-link" asp-controller="Notes" asp-action="Index">All Notes</a>
+                        <a class="nav-link" asp-controller="Notes" asp-action="Favorites">Favourites</a>
                         <form asp-controller="Account" asp-action="Logout"
                               method="post" class="d-inline">
                             <button class="btn btn-outline-primary nav-cta" type="submit">

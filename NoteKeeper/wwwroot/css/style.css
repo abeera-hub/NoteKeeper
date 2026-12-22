@@ -558,3 +558,29 @@ body {
         padding: 24px 18px;
     }
 }
+
+/* Note editor and paper styles */
+#editor {
+    min-height: 260px;
+    background-color: #fff;
+}
+
+    #editor .ql-editor {
+        min-height: 260px;
+        line-height: 28px;
+    }
+
+    #editor.lined .ql-editor {
+        background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #cfd8e3 27px, #cfd8e3 28px);
+        background-attachment: local;
+    }
+
+        #editor.lined .ql-editor p, #editor.grid .ql-editor p {
+            line-height: 28px;
+        }
+
+    #editor.grid .ql-editor {
+        background-image: linear-gradient(to right, #e1e6ee 1px, transparent 1px), linear-gradient(to bottom, #e1e6ee 1px, transparent 1px);
+        background-size: 28px 28px;
+        background-attachment: local;
+    }

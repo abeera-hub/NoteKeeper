@@ -14,6 +14,7 @@
 
     <form asp-action="Create" method="post" id="noteForm">
         @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger"></div>
 
         <input type="hidden" asp-for="NotebookId" />
         <input type="hidden" asp-for="Content" id="contentField" />
@@ -84,5 +85,11 @@
     <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css"
           rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
-    <script src="~/js/notes.js" asp-append-version="true"></script>
+    <script>
+        window.noteInitialContent = @Html.Raw(
+                    System.Text.Json.JsonSerializer.Serialize(Model.Content ?? ""));
+    window.noteInitialCanvas = @Html.Raw(
+                System.Text.Json.JsonSerializer.Serialize(Model.CanvasData ?? ""));
+</script>
+<script src="~/js/notes.js" asp-append-version="true"></script>
 }

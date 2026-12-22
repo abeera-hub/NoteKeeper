@@ -72,6 +72,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const p = position(event);
             ctx.lineTo(p.x, p.y);
             ctx.stroke();
+            canvas.dataset.changed = "drawn";
         });
 
         function stopDrawing() {
@@ -86,6 +87,8 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("clearCanvas")
             ?.addEventListener("click", () => {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
+                canvas.dataset.changed = "cleared";
+                window.noteInitialCanvas = "";
             });
 
         if (window.noteInitialCanvas) {
@@ -99,13 +102,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     form?.addEventListener("submit", function () {
         if (quill && contentField) {
-            contentField.value = quill.root.innerHTML;
+            // An empty editor still contains <p><br></p>, so save it as empty.
+            contentField.value = quill.getText().trim()
+                ? quill.root.innerHTML
+                : "";
         }
 
         const canvasData = document.getElementById("canvasData");
 
-        if (canvas && canvasData) {
-            canvasData.value = canvas.toDataURL("image/png");
+        // Only replace the saved drawing if it was actually changed.
+        if (canvas && canvasData && canvas.dataset.changed) {
+            const isBlank = canvas.dataset.changed === "cleared";
+            canvasData.value = isBlank ? "" : canvas.toDataURL("image/png");
         }
     });
 });

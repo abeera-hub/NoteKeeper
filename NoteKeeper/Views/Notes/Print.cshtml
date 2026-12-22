@@ -30,34 +30,76 @@
             overflow-wrap: break-word;
         }
 
-        .print-button {
+        .save-button {
             padding: 10px 20px;
             margin-bottom: 20px;
             cursor: pointer;
         }
 
-        @@media print {
-            .print-button {
-                display: none;
-            }
-
-            body {
-                margin: 15mm;
-            }
+        img {
+            display: block;
+            max-width: 100%;
+            margin-top: 20px;
         }
     </style>
 </head>
 <body>
 
-    <button class="print-button" onclick="window.print()">
-        Print / Save as PDF
+    <button type="button" class="save-button" id="savePdf">
+        Save as PDF
     </button>
 
-    <h1>@Model.Title</h1>
+    <div id="note">
 
-    <div class="content">
-        @Html.Raw(Model.Content ?? "")
+        <h1>@Model.Title</h1>
+
+        <div class="content">
+            @Html.Raw(Model.Content ?? "")
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ImagePath))
+        {
+            <img src="@Model.ImagePath" alt="Note image" />
+        }
+
+        @if (!string.IsNullOrEmpty(Model.CanvasData))
+        {
+            <img src="@Model.CanvasData" alt="Handwriting" />
+        }
+
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"></script>
+    <script>
+        const button = document.getElementById("savePdf");
+
+        button.addEventListener("click", async () => {
+            const title = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Title));
+            const name = title.replace(/[\\/:*?"<>|]/g, "_").trim() || "note";
+
+            button.disabled = true;
+            button.textContent = "Saving...";
+
+            try {
+                await html2pdf()
+                    .set({
+                        margin: 15,
+                        filename: name + ".pdf",
+                        html2canvas: { scale: 2 },
+                        jsPDF: { unit: "mm", format: "a4" },
+                        pagebreak: { mode: ["css", "legacy"], avoid: "img" }
+                    })
+                    .from(document.getElementById("note"))
+                    .save();
+            } catch (error) {
+                console.error(error);
+                alert("The PDF could not be saved. Please try again.");
+            } finally {
+                button.disabled = false;
+                button.textContent = "Save as PDF";
+            }
+        });
+    </script>
 
 </body>
 </html>

@@ -36,9 +36,6 @@
         {
             @foreach (var note in Model)
             {
-                var preview = System.Text.RegularExpressions.Regex.Replace(
-                note.Content ?? "", "<.*?>", " ");
-
                 <div class="col-md-6 col-lg-4">
                     <div class="card page-card border-0 shadow-sm h-100">
                         <div class="card-body p-4">
@@ -47,13 +44,7 @@
 
                             <h5 class="fw-bold">@note.Title</h5>
 
-                            <p class="text-muted">
-                                @(string.IsNullOrWhiteSpace(preview)
-                                                        ? "No content yet"
-                                                        : preview.Length > 100
-                                                        ? preview.Substring(0, 100) + "..."
-                                                        : preview)
-                    </p>
+                            <p class="text-muted">@note.Preview</p>
 
                             <div class="d-flex gap-2 mt-3 flex-wrap">
 
@@ -68,7 +59,7 @@
                                    asp-action="DownloadPdf"
                                    asp-route-id="@note.Id"
                                    class="btn btn-outline-secondary btn-sm">
-                                    Print / PDF
+                                    Save as PDF
                                 </a>
 
                                 <form asp-controller="Notes"
@@ -77,6 +68,8 @@
                                       method="post">
 
                                     @Html.AntiForgeryToken()
+                                    <input type="hidden" name="returnUrl"
+                                           value="@(Context.Request.Path + Context.Request.QueryString)" />
 
                                     <button type="submit"
                                             class="btn btn-outline-warning btn-sm">
@@ -91,6 +84,8 @@
                                       onsubmit="return confirm('Delete this page?');">
 
                                     @Html.AntiForgeryToken()
+                                    <input type="hidden" name="returnUrl"
+                                           value="@(Context.Request.Path + Context.Request.QueryString)" />
 
                                     <button type="submit"
                                             class="btn btn-outline-danger btn-sm">
@@ -102,7 +97,7 @@
                         </div>
                     </div>
                 </div>
-                }
+            }
         }
         else
         {
