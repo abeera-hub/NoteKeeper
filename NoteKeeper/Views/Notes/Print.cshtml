@@ -9,6 +9,7 @@
 <html>
 <head>
     <meta charset="utf-8" />
+
     <title>@Model.Title - NoteKeeper</title>
 
     <style>
@@ -16,36 +17,78 @@
             font-family: Arial, sans-serif;
             margin: 40px;
             color: #222;
+            background: #f5f5f5;
+        }
+
+        .save-button {
+            padding: 12px 22px;
+            margin-bottom: 25px;
+            cursor: pointer;
+            background: #7974DC;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+            .save-button:disabled {
+                opacity: 0.6;
+                cursor: wait;
+            }
+
+        #note {
+            background: white;
+            padding: 35px;
+            max-width: 850px;
+            margin: auto;
         }
 
         h1 {
             border-bottom: 1px solid #ddd;
             padding-bottom: 12px;
+            overflow-wrap: break-word;
         }
 
         .content {
             margin-top: 25px;
             line-height: 1.7;
-            white-space: pre-wrap;
             overflow-wrap: break-word;
         }
 
-        .save-button {
-            padding: 10px 20px;
-            margin-bottom: 20px;
-            cursor: pointer;
-        }
+            .content img {
+                max-width: 100%;
+                height: auto;
+            }
 
-        img {
+        #note img {
             display: block;
             max-width: 100%;
+            height: auto;
             margin-top: 20px;
+        }
+
+        @@media print {
+            .save-button {
+                display: none;
+            }
+
+            body {
+                background: white;
+                margin: 0;
+            }
+
+            #note {
+                padding: 0;
+            }
         }
     </style>
 </head>
+
 <body>
 
-    <button type="button" class="save-button" id="savePdf">
+    <button type="button"
+            class="save-button"
+            id="savePdf">
         Save as PDF
     </button>
 
@@ -69,35 +112,77 @@
 
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
     <script>
         const button = document.getElementById("savePdf");
 
-        button.addEventListener("click", async () => {
-            const title = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Title));
-            const name = title.replace(/[\\/:*?"<>|]/g, "_").trim() || "note";
+        button.addEventListener("click", async function () {
+
+            if (typeof html2pdf === "undefined") {
+                alert("PDF library could not load. Check your internet connection.");
+                return;
+            }
+
+            const title = @Html.Raw(
+                                System.Text.Json.JsonSerializer.Serialize(Model.Title)
+                        );
+
+            const filename =
+                (title.replace(/[\\/:*?"<>|]/g, "_").trim() || "note") + ".pdf";
 
             button.disabled = true;
-            button.textContent = "Saving...";
+            button.textContent = "Generating PDF...";
 
             try {
+
+                const noteElement = document.getElementById("note");
+
                 await html2pdf()
                     .set({
                         margin: 15,
-                        filename: name + ".pdf",
-                        html2canvas: { scale: 2 },
-                        jsPDF: { unit: "mm", format: "a4" },
-                        pagebreak: { mode: ["css", "legacy"], avoid: "img" }
+                        filename: filename,
+
+                        image: {
+                            type: "jpeg",
+                            quality: 0.98
+                        },
+
+                        html2canvas: {
+                            scale: 2,
+                            useCORS: true,
+                            backgroundColor: "#ffffff"
+                        },
+
+                        jsPDF: {
+                            unit: "mm",
+                            format: "a4",
+                            orientation: "portrait"
+                        },
+
+                        pagebreak: {
+                            mode: ["css", "legacy"],
+                            avoid: ["img"]
+                        }
                     })
-                    .from(document.getElementById("note"))
+                    .from(noteElement)
                     .save();
-            } catch (error) {
-                console.error(error);
-                alert("The PDF could not be saved. Please try again.");
-            } finally {
+
+            }
+            catch (error) {
+
+                console.error("PDF generation error:", error);
+
+                alert("PDF could not be saved. Please try again.");
+
+            }
+            finally {
+
                 button.disabled = false;
                 button.textContent = "Save as PDF";
+
             }
+
         });
     </script>
 

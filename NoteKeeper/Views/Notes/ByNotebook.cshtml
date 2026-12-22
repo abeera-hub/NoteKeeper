@@ -5,137 +5,93 @@
     var notebook = ViewBag.Notebook as NoteKeeper.Models.Notebook;
 }
 
-<div class="container py-5">
+<section class="notes-library">
+    <div class="container">
+        <a asp-controller="Notebook" asp-action="Index" class="back-link">Back to My Notebooks</a>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <a asp-controller="Notebook" asp-action="Index"
-               class="text-decoration-none text-muted">
-                ← Back to My Notebooks
-            </a>
-
-            <h1 class="fw-bold mt-3">@notebook?.Title</h1>
-            <p class="text-muted">@notebook?.Description</p>
+        <div class="notebook-pages-heading">
+            <div>
+                <span class="section-kicker">YOUR WORKSPACE</span>
+                <h1>@notebook?.Title</h1>
+                <p>@(string.IsNullOrWhiteSpace(notebook?.Description) ? "Your pages, ideas and notes in one place." : notebook.Description)</p>
+            </div>
+            <a asp-controller="Notes" asp-action="Create" asp-route-notebookId="@notebook?.Id"
+               class="btn btn-primary add-page-button">＋ New page</a>
         </div>
 
-        <a asp-controller="Notes" asp-action="Create"
-           asp-route-notebookId="@notebook?.Id"
-           class="btn btn-primary">
-            + Add New Page
-        </a>
-    </div>
-
-    <hr />
-
-    <h3 class="fw-bold mb-2">Notebook Pages</h3>
-    <p class="text-muted mb-4">Open a page to continue writing.</p>
-
-    <div class="row g-4">
+        <div class="notes-section-heading">
+            <div>
+                <h2>Pages in this notebook</h2>
+                <p>Open a page to continue writing or manage your saved work.</p>
+            </div>
+            <span class="page-count">@((Model ?? Enumerable.Empty<NoteKeeper.Models.NotePage>()).Count()) pages</span>
+        </div>
 
         @if (Model != null && Model.Any())
         {
-            @foreach (var note in Model)
-            {
-                <div class="col-md-6 col-lg-4">
-                    <div class="card page-card border-0 shadow-sm h-100">
-                        <div class="card-body p-4">
-
-                            <div class="fs-2 mb-3">📄</div>
-
-                            <h5 class="fw-bold">@note.Title</h5>
-
-                            <p class="text-muted">@note.Preview</p>
-
-                            <div class="d-flex gap-2 mt-3 flex-wrap">
-
-                                <a asp-controller="Notes"
-                                   asp-action="Edit"
-                                   asp-route-id="@note.Id"
-                                   class="btn btn-outline-primary btn-sm">
-                                    Open Page
-                                </a>
-
-                                <a asp-controller="Notes"
-                                   asp-action="DownloadPdf"
-                                   asp-route-id="@note.Id"
-                                   class="btn btn-outline-secondary btn-sm">
-                                    Save as PDF
-                                </a>
-
-                                <form asp-controller="Notes"
-                                      asp-action="ToggleFavorite"
-                                      asp-route-id="@note.Id"
-                                      method="post">
-
+            <div class="row g-4">
+                @foreach (var note in Model)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <article class="notebook-note-card">
+                            <div class="note-card-top">
+                                <span class="note-paper-icon">▤</span>
+                                <span class="paper-type">@note.PaperStyle paper</span>
+                                <form asp-controller="Notes" asp-action="ToggleFavorite" asp-route-id="@note.Id" method="post">
                                     @Html.AntiForgeryToken()
-                                    <input type="hidden" name="returnUrl"
-                                           value="@(Context.Request.Path + Context.Request.QueryString)" />
-
-                                    <button type="submit"
-                                            class="btn btn-outline-warning btn-sm">
-                                        @(note.IsFavorite ? "★ Favourite" : "☆ Favourite")
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                    <button type="submit" class="note-favourite @(note.IsFavorite ? "is-favourite" : "")"
+                                            title="@(note.IsFavorite ? "Remove favourite" : "Add to favourites")"
+                                            aria-label="Toggle favourite">
+                                        @(note.IsFavorite ? "★" : "☆")
                                     </button>
                                 </form>
-
-                                <form asp-controller="Notes"
-                                      asp-action="Delete"
-                                      asp-route-id="@note.Id"
-                                      method="post"
-                                      onsubmit="return confirm('Delete this page?');">
-
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="returnUrl"
-                                           value="@(Context.Request.Path + Context.Request.QueryString)" />
-
-                                    <button type="submit"
-                                            class="btn btn-outline-danger btn-sm">
-                                        Delete
-                                    </button>
-                                </form>
-
                             </div>
-                        </div>
+
+                            <h3>@note.Title</h3>
+                            <p class="notebook-note-preview">@note.Preview</p>
+
+                            <div class="note-card-actions">
+                                <a asp-controller="Notes" asp-action="Edit" asp-route-id="@note.Id" class="btn btn-primary btn-sm">Open page</a>
+                                <a asp-controller="Notes" asp-action="DownloadPdf" asp-route-id="@note.Id" class="btn btn-outline-secondary btn-sm">Save as PDF</a>
+                                <form asp-controller="Notes" asp-action="Delete" asp-route-id="@note.Id" method="post"
+                                      onsubmit="return confirm('Delete this page permanently?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </div>
+                        </article>
                     </div>
-                </div>
-            }
+                }
+            </div>
         }
         else
         {
-            <div class="col-12">
-                <div class="empty-state text-center p-5">
-                    <div class="fs-1 mb-3">📖</div>
-
-                    <h4 class="fw-bold">No Pages Yet</h4>
-
-                    <p class="text-muted">
-                        Create your first page to start writing.
-                    </p>
-
-                    <a asp-controller="Notes"
-                       asp-action="Create"
-                       asp-route-notebookId="@notebook?.Id"
-                       class="btn btn-primary">
-                        + Add Your First Page
-                    </a>
-                </div>
+            <div class="notes-empty-state">
+                <div class="empty-book-icon">▤</div>
+                <h2>Your notebook is ready</h2>
+                <p>Create your first page and start collecting your ideas here.</p>
+                <a asp-controller="Notes" asp-action="Create" asp-route-notebookId="@notebook?.Id" class="btn btn-primary">＋ Create your first page</a>
             </div>
         }
-
     </div>
-</div>
+</section>
 
 <style>
-    .page-card {
-        border-radius: 14px;
-        transition: transform 0.2s ease;
+    /* White background only on Notebook Pages */
+    body {
+        background: #ffffff !important;
     }
 
-        .page-card:hover {
-            transform: translateY(-4px);
-        }
+    .notes-library {
+        background: #ffffff !important;
+        min-height: 100vh;
+        padding: 35px 0 60px;
+    }
 
-    .empty-state {
-        background: #f8f9fa;
-        border-radius: 14px;
+    .notebook-note-card,
+    .notes-empty-state {
+        background: #ffffff !important;
     }
 </style>

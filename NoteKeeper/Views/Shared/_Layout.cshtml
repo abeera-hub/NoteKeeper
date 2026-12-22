@@ -26,13 +26,21 @@
 
             <div class="collapse navbar-collapse" id="siteNav">
                 <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-                    <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
+
+                    <a class="nav-link" asp-controller="Home" asp-action="Index">
+                        Home
+                    </a>
 
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <a class="nav-link" asp-controller="Notebook" asp-action="Index">Notebooks</a>
-                        <a class="nav-link" asp-controller="Notes" asp-action="Index">All Notes</a>
-                        <a class="nav-link" asp-controller="Notes" asp-action="Favorites">Favourites</a>
+                        <a class="nav-link" asp-controller="Notebook" asp-action="Index">
+                            Notebooks
+                        </a>
+
+                        <a class="nav-link" asp-controller="Notes" asp-action="Favorites">
+                            Favourites
+                        </a>
+
                         <form asp-controller="Account" asp-action="Logout"
                               method="post" class="d-inline">
                             <button class="btn btn-outline-primary nav-cta" type="submit">
@@ -42,10 +50,16 @@
                     }
                     else
                     {
-                        <a class="nav-link" asp-controller="Account" asp-action="Login">Login</a>
+                        <a class="nav-link" asp-controller="Account" asp-action="Login">
+                            Login
+                        </a>
+
                         <a class="btn btn-primary nav-cta"
-                           asp-controller="Account" asp-action="Register">Sign up</a>
+                           asp-controller="Account" asp-action="Register">
+                            Sign up
+                        </a>
                     }
+
                 </div>
             </div>
         </div>
@@ -66,10 +80,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
-    <!-- SignalR Client Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/9.0.0/signalr.min.js"></script>
 
-    <!-- SignalR Connection -->
     <script>
         if (window.signalR) {
             const connection = new signalR.HubConnectionBuilder()

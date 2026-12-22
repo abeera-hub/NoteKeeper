@@ -1,131 +1,383 @@
 ﻿@model IEnumerable<NoteKeeper.Models.NotePage>
 
 @{
-    ViewData["Title"] = "My Notes";
+    bool isFavorites = (ViewBag.Heading as string) == "Favourite Notes";
+
+    ViewData["Title"] = isFavorites ? "Favourites" : "My Notes";
+
+    var heading = ViewBag.Heading ?? "My Notes";
+    var emptyMessage = ViewBag.EmptyMessage ??
+        "You haven't created any notes yet.";
 }
 
-<div class="container mt-4">
+<section class="notes-index-page">
+    <div class="container py-5">
 
-    <h2>@(ViewBag.Heading ?? "My Notes")</h2>
-    <p class="text-muted">All your saved notes in one place.</p>
-
-    <hr />
-
-    <!-- Search, Favourites and Clear -->
-    <form asp-controller="Notes"
-          asp-action="Search"
-          method="get"
-          class="d-flex gap-2 mb-4 flex-wrap">
-
-        <input type="text"
-               name="query"
-               value="@ViewBag.Query"
-               class="form-control"
-               placeholder="Search your notes..." />
-
-        <button type="submit" class="btn btn-primary">
-            Search
-        </button>
-
-        <a asp-controller="Notes"
-           asp-action="Favorites"
-           class="btn btn-outline-warning">
-            Favourites
+        <a asp-controller="Notebook" asp-action="Index" class="notes-back-link">
+            ← Back to My Notebooks
         </a>
 
-        <a asp-controller="Notes"
-           asp-action="Index"
-           class="btn btn-outline-secondary">
-            Clear
-        </a>
-    </form>
+        <div class="notes-page-heading">
+            <div>
+                <span class="notes-kicker">
+                    @(isFavorites ? "YOUR COLLECTION" : "YOUR WORKSPACE")
+                </span>
 
-    @if (Model != null && Model.Any())
-    {
-        <div class="row">
+                <h1>@heading</h1>
 
-            @foreach (var note in Model)
+                <p>
+                    @(isFavorites
+                                        ? "Your favourite pages, saved together in one place."
+                                        : "Find and manage your saved notes.")
+                </p>
+            </div>
+
+            @if (isFavorites)
             {
-                <div class="col-md-4 mb-3">
+                <div class="favourite-heading-icon">★</div>
+            }
+        </div>
 
-                    <div class="card h-100">
+        <div class="notes-toolbar">
+            <form asp-controller="Notes"
+                  asp-action="Search"
+                  method="get"
+                  class="notes-search-form">
 
-                        <div class="card-body">
+                <input type="text"
+                       name="query"
+                       value="@ViewBag.Query"
+                       class="form-control"
+                       placeholder="Search your notes..." />
 
-                            <h5 class="card-title">
-                                @note.Title
-                            </h5>
+                <button type="submit" class="btn btn-primary">
+                    Search
+                </button>
+            </form>
 
-                            <p class="card-text">
-                                @note.Preview
-                            </p>
+            @if (isFavorites)
+            {
+                <a asp-controller="Notes"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    View all notes
+                </a>
+            }
+        </div>
 
-                            <div class="d-flex gap-2 flex-wrap">
+        @if (Model != null && Model.Any())
+        {
+            <div class="notes-results-heading">
+                <h2>
+                    @(isFavorites ? "Your favourite pages" : "Your saved pages")
+                </h2>
 
-                                <!-- Edit -->
-                                <a asp-controller="Notes"
-                                   asp-action="Edit"
-                                   asp-route-id="@note.Id"
-                                   class="btn btn-sm btn-warning">
-                                    Edit
-                                </a>
+                <span class="notes-count">
+                    @Model.Count() @(isFavorites ? "favourites" : "notes")
+                </span>
+            </div>
 
-                                <!-- Favourite -->
+            <div class="row g-4">
+
+                @foreach (var note in Model)
+                {
+                    <div class="col-md-6 col-xl-4">
+
+                        <article class="saved-note-card">
+
+                            <div class="saved-note-top">
+
+                                <span class="saved-note-icon">▤</span>
+
+                                <span class="saved-note-paper">
+                                    @note.PaperStyle paper
+                                </span>
+
                                 <form asp-controller="Notes"
                                       asp-action="ToggleFavorite"
                                       asp-route-id="@note.Id"
-                                      method="post"
-                                      class="d-inline">
+                                      method="post">
 
                                     @Html.AntiForgeryToken()
-                                    <input type="hidden" name="returnUrl"
+
+                                    <input type="hidden"
+                                           name="returnUrl"
                                            value="@(Context.Request.Path + Context.Request.QueryString)" />
 
                                     <button type="submit"
-                                            class="btn btn-sm btn-outline-warning">
-                                        @(note.IsFavorite ? "★ Remove Favourite" : "☆ Add Favourite")
+                                            class="saved-favourite-button is-favourite"
+                                            title="Remove from favourites"
+                                            aria-label="Remove favourite">
+                                        ★
                                     </button>
-
-                                </form>
-
-                                <!-- Download PDF -->
-                                <a asp-controller="Notes"
-                                   asp-action="DownloadPdf"
-                                   asp-route-id="@note.Id"
-                                   class="btn btn-sm btn-outline-danger">
-                                    Save as PDF
-                                </a>
-
-                                <!-- Delete -->
-                                <form asp-controller="Notes"
-                                      asp-action="Delete"
-                                      asp-route-id="@note.Id"
-                                      method="post"
-                                      class="d-inline"
-                                      onsubmit="return confirm('Delete this note?');">
-
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="returnUrl"
-                                           value="@(Context.Request.Path + Context.Request.QueryString)" />
-
-                                    <button type="submit"
-                                            class="btn btn-sm btn-danger">
-                                        Delete
-                                    </button>
-
                                 </form>
 
                             </div>
 
-                        </div>
+                            <h3>@note.Title</h3>
+
+                            <p class="saved-note-preview">
+                                @note.Preview
+                            </p>
+
+                            <div class="saved-note-actions">
+
+                                <a asp-controller="Notes"
+                                   asp-action="Edit"
+                                   asp-route-id="@note.Id"
+                                   class="btn btn-primary btn-sm">
+                                    Open page
+                                </a>
+
+                                <a asp-controller="Notes"
+                                   asp-action="DownloadPdf"
+                                   asp-route-id="@note.Id"
+                                   class="btn btn-outline-secondary btn-sm">
+                                    Save as PDF
+                                </a>
+
+                            </div>
+
+                        </article>
+
                     </div>
+                }
+
+            </div>
+        }
+        else
+        {
+            <div class="favourites-empty-state">
+
+                <div class="empty-favourite-icon">
+                    @(isFavorites ? "☆" : "▤")
                 </div>
-            }
-        </div>
-    }
-    else
-    {
-        <p>@(ViewBag.EmptyMessage ?? "You haven't created any notes yet.")</p>
+
+                <h2>
+                    @(isFavorites ? "No favourites yet" : "No notes found")
+                </h2>
+
+                <p>@emptyMessage</p>
+
+                @if (isFavorites)
+                {
+                    <a asp-controller="Notebook"
+                       asp-action="Index"
+                       class="btn btn-primary">
+                        Explore my notebooks
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Notebook"
+                       asp-action="Index"
+                       class="btn btn-primary">
+                        Go to notebooks
+                    </a>
+                }
+
+            </div>
+        }
+
+    </div>
+</section>
+
+<style>
+    .notes-index-page {
+        background: #ffffff !important;
+        min-height: 100vh;
+        padding-bottom: 60px;
     }
 
-</div>
+    .notes-back-link {
+        display: inline-block;
+        color: #777;
+        text-decoration: none;
+        margin-bottom: 30px;
+    }
+
+        .notes-back-link:hover {
+            color: #7974dc;
+        }
+
+    .notes-page-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 35px;
+    }
+
+    .notes-kicker {
+        color: #8983d8;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+    }
+
+    .notes-page-heading h1 {
+        font-size: 36px;
+        font-weight: 700;
+        margin: 10px 0;
+        color: #292936;
+    }
+
+    .notes-page-heading p {
+        color: #85858f;
+        margin: 0;
+    }
+
+    .favourite-heading-icon {
+        width: 65px;
+        height: 65px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        color: #d99b3d;
+        background: #fff8e9;
+    }
+
+    .notes-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 35px;
+        flex-wrap: wrap;
+    }
+
+    .notes-search-form {
+        display: flex;
+        gap: 10px;
+        width: min(100%, 520px);
+    }
+
+        .notes-search-form input {
+            min-width: 0;
+            border-radius: 9px;
+            padding: 11px 14px;
+        }
+
+    .notes-results-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+    }
+
+        .notes-results-heading h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #30303a;
+        }
+
+    .notes-count {
+        color: #85858f;
+        font-size: 13px;
+    }
+
+    .saved-note-card {
+        height: 100%;
+        padding: 23px;
+        border: 1px solid #eeeeF2;
+        border-radius: 15px;
+        background: #ffffff;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .saved-note-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, .06);
+        }
+
+    .saved-note-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .saved-note-icon {
+        font-size: 25px;
+        color: #7974dc;
+    }
+
+    .saved-note-paper {
+        font-size: 12px;
+        color: #888894;
+        text-transform: capitalize;
+    }
+
+    .saved-favourite-button {
+        margin-left: auto;
+        border: none;
+        background: #fff8e9;
+        color: #d99b3d;
+        border-radius: 9px;
+        width: 36px;
+        height: 36px;
+        font-size: 20px;
+        cursor: pointer;
+    }
+
+    .saved-note-card h3 {
+        font-size: 19px;
+        font-weight: 700;
+        color: #30303a;
+        margin-bottom: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .saved-note-preview {
+        color: #85858f;
+        font-size: 14px;
+        line-height: 1.6;
+        min-height: 48px;
+        overflow-wrap: anywhere;
+    }
+
+    .saved-note-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid #f0f0f2;
+    }
+
+    .favourites-empty-state {
+        text-align: center;
+        padding: 65px 20px;
+        border: 1px solid #eeeeF2;
+        border-radius: 16px;
+        background: #ffffff;
+    }
+
+    .empty-favourite-icon {
+        font-size: 55px;
+        color: #d7a44e;
+        margin-bottom: 15px;
+    }
+
+    .favourites-empty-state h2 {
+        font-size: 23px;
+        font-weight: 700;
+        color: #30303a;
+    }
+
+    .favourites-empty-state p {
+        color: #85858f;
+        margin: 10px 0 22px;
+    }
+
+    @@media (max-width: 576px) {
+        .notes-page-heading h1 {
+            font-size: 28px;
+        }
+
+        .notes-search-form {
+            width: 100%;
+        }
+    }
+</style>
