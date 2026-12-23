@@ -1,0 +1,3 @@
+.vscode/
+NoteKeeper/wwwroot/uploads/*
+!NoteKeeper/wwwroot/uploads/.gitkeep
