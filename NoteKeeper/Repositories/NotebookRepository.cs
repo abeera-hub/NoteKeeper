@@ -1,6 +1,7 @@
 ﻿
 using Dapper;
-using Microsoft.Data.SqlClient;
+using System.Data.Common;
+using NoteKeeper.Data;
 using Microsoft.Extensions.Configuration;
 using NoteKeeper.Models;
 using NoteKeeper.Repositories.Interfaces;
@@ -9,16 +10,16 @@ namespace NoteKeeper.Repositories
 {
     public class NotebookRepository : INotebookRepository
     {
-        private readonly string _connectionString;
+        private readonly IConfiguration _configuration;
 
         public NotebookRepository(IConfiguration configuration)
         {
-            _connectionString = configuration.GetConnectionString("DefaultConnection")!;
+            _configuration = configuration;
         }
 
-        private SqlConnection CreateConnection()
+        private DbConnection CreateConnection()
         {
-            return new SqlConnection(_connectionString);
+            return DbConnectionFactory.Create(_configuration);
         }
 
         public async Task<IEnumerable<Notebook>> GetAllAsync(string userId)
@@ -48,8 +49,8 @@ namespace NoteKeeper.Repositories
             using var connection = CreateConnection();
 
             string sql = @"INSERT INTO Notebooks (Title, Description, UserId)
-                           VALUES (@Title, @Description, @UserId);
-                           SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                           VALUES (@Title, @Description, @UserId); "
+                         + DbConnectionFactory.NewIdSql(connection);
 
             return await connection.ExecuteScalarAsync<int>(sql, notebook);
         }
@@ -72,16 +73,18 @@ namespace NoteKeeper.Repositories
             using var connection = CreateConnection();
 
             // Remove the notebook's pages too, so they are not left behind.
-            string sql = @"SET XACT_ABORT ON;
-                           BEGIN TRANSACTION;
-                           DELETE FROM NotePages
-                           WHERE NotebookId = @Id AND UserId = @UserId;
-                           DELETE FROM Notebooks
-                           WHERE Id = @Id AND UserId = @UserId;
-                           COMMIT TRANSACTION;";
+            await connection.OpenAsync();
+            using var transaction = await connection.BeginTransactionAsync();
+
+            await connection.ExecuteAsync(
+                "DELETE FROM NotePages WHERE NotebookId = @Id AND UserId = @UserId",
+                new { Id = id, UserId = userId }, transaction);
 
             int rows = await connection.ExecuteAsync(
-                sql, new { Id = id, UserId = userId });
+                "DELETE FROM Notebooks WHERE Id = @Id AND UserId = @UserId",
+                new { Id = id, UserId = userId }, transaction);
+
+            await transaction.CommitAsync();
 
             return rows > 0;
         }

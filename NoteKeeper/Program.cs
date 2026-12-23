@@ -11,9 +11,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
+var sqlitePath = builder.Configuration["SqlitePath"];
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    if (string.IsNullOrEmpty(sqlitePath))
+        options.UseSqlServer(
+            builder.Configuration.GetConnectionString("DefaultConnection"));
+    else
+        options.UseSqlite($"Data Source={sqlitePath}");
+});
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -53,6 +60,14 @@ builder.Services.AddSession(options =>
 builder.Services.AddSignalR();
 
 var app = builder.Build();
+
+// Create the SQLite tables on first start.
+if (!string.IsNullOrEmpty(sqlitePath))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
+        .Database.EnsureCreated();
+}
 
 if (!app.Environment.IsDevelopment())
 {

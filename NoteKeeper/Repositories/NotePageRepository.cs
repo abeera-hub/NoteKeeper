@@ -1,6 +1,7 @@
 ﻿
 using Dapper;
-using Microsoft.Data.SqlClient;
+using System.Data.Common;
+using NoteKeeper.Data;
 using NoteKeeper.Models;
 using NoteKeeper.Repositories.Interfaces;
 
@@ -8,18 +9,15 @@ namespace NoteKeeper.Repositories;
 
 public class NotePageRepository : INotePageRepository
 {
-    private readonly string _connectionString;
+    private readonly IConfiguration _configuration;
 
     public NotePageRepository(IConfiguration configuration)
     {
-        _connectionString =
-            configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException(
-                "Database connection string is missing.");
+        _configuration = configuration;
     }
 
-    private SqlConnection CreateConnection()
-        => new SqlConnection(_connectionString);
+    private DbConnection CreateConnection()
+        => DbConnectionFactory.Create(_configuration);
 
     // Get all notes
     public async Task<IEnumerable<NotePage>> GetAllAsync(string userId)
@@ -27,7 +25,7 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         return await connection.QueryAsync<NotePage>(
-            @"SELECT * FROM dbo.NotePages
+            @"SELECT * FROM NotePages
               WHERE UserId = @UserId
               ORDER BY Id DESC",
             new { UserId = userId });
@@ -40,7 +38,7 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         return await connection.QueryAsync<NotePage>(
-            @"SELECT * FROM dbo.NotePages
+            @"SELECT * FROM NotePages
               WHERE NotebookId = @NotebookId
               AND UserId = @UserId
               ORDER BY Id DESC",
@@ -54,7 +52,7 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         return await connection.QueryAsync<NotePage>(
-            @"SELECT * FROM dbo.NotePages
+            @"SELECT * FROM NotePages
               WHERE UserId = @UserId
               AND (Title LIKE @Search OR Content LIKE @Search)
               ORDER BY Id DESC",
@@ -72,7 +70,7 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         return await connection.QueryAsync<NotePage>(
-            @"SELECT * FROM dbo.NotePages
+            @"SELECT * FROM NotePages
               WHERE UserId = @UserId
               AND IsFavorite = 1
               ORDER BY Id DESC",
@@ -85,7 +83,7 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         return await connection.QueryFirstOrDefaultAsync<NotePage>(
-            @"SELECT * FROM dbo.NotePages
+            @"SELECT * FROM NotePages
               WHERE Id = @Id AND UserId = @UserId",
             new { Id = id, UserId = userId });
     }
@@ -96,14 +94,14 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         return await connection.ExecuteScalarAsync<int>(
-            @"INSERT INTO dbo.NotePages
+            @"INSERT INTO NotePages
               (Title, Content, NotebookId, UserId,
                IsFavorite, PaperStyle, ImagePath, CanvasData)
               VALUES
               (@Title, @Content, @NotebookId, @UserId,
                @IsFavorite, @PaperStyle, @ImagePath, @CanvasData);
 
-              SELECT CAST(SCOPE_IDENTITY() AS INT);",
+              " + DbConnectionFactory.NewIdSql(connection),
             notePage);
     }
 
@@ -113,7 +111,7 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         int rows = await connection.ExecuteAsync(
-            @"UPDATE dbo.NotePages
+            @"UPDATE NotePages
               SET Title = @Title,
                   Content = @Content,
                   PaperStyle = @PaperStyle,
@@ -125,35 +123,13 @@ public class NotePageRepository : INotePageRepository
         return rows > 0;
     }
 
-    // Toggle favorite with database diagnostics
+    // Toggle favorite
     public async Task<bool> ToggleFavoriteAsync(int id, string userId)
     {
         using var connection = CreateConnection();
 
-        await connection.OpenAsync();
-
-        var dbInfo = await connection.QuerySingleAsync<DatabaseInfo>(
-            @"SELECT
-                @@SERVERNAME AS ServerName,
-                DB_NAME() AS DatabaseName,
-                COL_LENGTH('dbo.NotePages', 'IsFavorite') AS FavoriteColumn");
-
-        // Display actual database information in Visual Studio Output
-        Console.WriteLine(
-            $"SERVER: {dbInfo.ServerName}, " +
-            $"DATABASE: {dbInfo.DatabaseName}, " +
-            $"FAVORITE COLUMN: {dbInfo.FavoriteColumn}");
-
-        if (dbInfo.FavoriteColumn == null)
-        {
-            throw new InvalidOperationException(
-                $"IsFavorite column missing. " +
-                $"Server: {dbInfo.ServerName}, " +
-                $"Database: {dbInfo.DatabaseName}");
-        }
-
         int rows = await connection.ExecuteAsync(
-            @"UPDATE dbo.NotePages
+            @"UPDATE NotePages
               SET IsFavorite = CASE
                   WHEN IsFavorite = 1 THEN 0
                   ELSE 1
@@ -170,18 +146,10 @@ public class NotePageRepository : INotePageRepository
         using var connection = CreateConnection();
 
         int rows = await connection.ExecuteAsync(
-            @"DELETE FROM dbo.NotePages
+            @"DELETE FROM NotePages
               WHERE Id = @Id AND UserId = @UserId",
             new { Id = id, UserId = userId });
 
         return rows > 0;
-    }
-
-    // Database diagnostic result
-    private class DatabaseInfo
-    {
-        public string ServerName { get; set; } = "";
-        public string DatabaseName { get; set; } = "";
-        public int? FavoriteColumn { get; set; }
     }
 }
